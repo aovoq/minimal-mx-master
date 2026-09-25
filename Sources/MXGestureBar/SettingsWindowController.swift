@@ -7,7 +7,7 @@ final class SettingsWindowController: NSWindowController {
         didSet { model.onSave = onSave }
     }
 
-    private let model: SettingsModel
+    let model: SettingsModel
 
     init(config: AppConfig) {
         let model = SettingsModel(config: config)
@@ -72,6 +72,7 @@ final class SettingsWindowController: NSWindowController {
 
 final class SettingsModel: ObservableObject {
     enum Pane: String, CaseIterable, Identifiable {
+        case general
         case buttons
         case shortcuts
 
@@ -79,6 +80,7 @@ final class SettingsModel: ObservableObject {
 
         var title: String {
             switch self {
+            case .general: return "General"
             case .buttons: return "Buttons"
             case .shortcuts: return "Shortcuts"
             }
@@ -86,19 +88,27 @@ final class SettingsModel: ObservableObject {
 
         var symbol: String {
             switch self {
+            case .general: return "gearshape"
             case .buttons: return "computermouse"
             case .shortcuts: return "keyboard"
             }
         }
     }
 
-    @Published var pane: Pane = .buttons
+    @Published var pane: Pane = .general
+    @Published var deviceName: String = HIDDeviceStatus.notConnected.name
+    @Published var lastEvent: String = "-"
+    @Published var accessibilityAllowed = false
+    @Published var inputMonitoringAllowed = false
     @Published var shortcutTexts: [GestureEvent: String] = [:]
     @Published var selectedButtonIDs: Set<String> = []
     @Published var status: String = ""
     @Published var statusIsError = false
 
     var onSave: ((AppConfig) -> Void)?
+    var onOpenAccessibility: (() -> Void)?
+    var onOpenInputMonitoring: (() -> Void)?
+    var onRestartHID: (() -> Void)?
 
     private var config: AppConfig
 
@@ -121,6 +131,11 @@ final class SettingsModel: ObservableObject {
         )
         status = ""
         statusIsError = false
+    }
+
+    func setPermission(accessibility: Bool, inputMonitoring: Bool) {
+        if accessibilityAllowed != accessibility { accessibilityAllowed = accessibility }
+        if inputMonitoringAllowed != inputMonitoring { inputMonitoringAllowed = inputMonitoring }
     }
 
     func shortcutBinding(for event: GestureEvent) -> Binding<String> {

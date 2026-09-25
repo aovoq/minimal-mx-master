@@ -67,6 +67,8 @@ struct SettingsView: View {
             ScrollView {
                 Group {
                     switch model.pane {
+                    case .general:
+                        generalPane
                     case .buttons:
                         buttonsPane
                     case .shortcuts:
@@ -80,7 +82,79 @@ struct SettingsView: View {
                 .padding(.bottom, 16)
             }
 
-            footer
+            if model.pane != .general {
+                footer
+            }
+        }
+    }
+
+    private var generalPane: some View {
+        paneLayout(
+            title: "General",
+            subtitle: "Device status and permissions."
+        ) {
+            SettingsCard {
+                SettingsRow(title: "Device", symbol: "computermouse") {
+                    Text(model.deviceName)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .textSelection(.enabled)
+                }
+                SettingsRowDivider()
+                SettingsRow(title: "Last gesture", symbol: "hand.draw") {
+                    Text(model.lastEvent)
+                        .font(.system(size: 12, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                }
+                SettingsRowDivider()
+                SettingsRow(title: "HID connection", symbol: "arrow.clockwise") {
+                    Button("Restart") {
+                        model.onRestartHID?()
+                    }
+                    .controlSize(.small)
+                }
+            }
+
+            SettingsCard {
+                permissionRow(
+                    title: "Accessibility",
+                    symbol: "accessibility",
+                    allowed: model.accessibilityAllowed,
+                    open: { model.onOpenAccessibility?() }
+                )
+                SettingsRowDivider()
+                permissionRow(
+                    title: "Input Monitoring",
+                    symbol: "keyboard",
+                    allowed: model.inputMonitoringAllowed,
+                    open: { model.onOpenInputMonitoring?() }
+                )
+            }
+        }
+    }
+
+    private func permissionRow(
+        title: String,
+        symbol: String,
+        allowed: Bool,
+        open: @escaping () -> Void
+    ) -> some View {
+        SettingsRow(title: title, symbol: symbol) {
+            if allowed {
+                Label("Allowed", systemImage: "checkmark.circle.fill")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.green)
+            } else {
+                HStack(spacing: 8) {
+                    Label("Required", systemImage: "exclamationmark.triangle.fill")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.orange)
+                    Button("Open Settings", action: open)
+                        .controlSize(.small)
+                }
+            }
         }
     }
 
