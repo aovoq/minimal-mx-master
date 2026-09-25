@@ -100,6 +100,8 @@ final class SettingsModel: ObservableObject {
     @Published var lastEvent: String = "-"
     @Published var accessibilityAllowed = false
     @Published var inputMonitoringAllowed = false
+    @Published var launchAtLogin = LaunchAtLogin.isEnabled
+    @Published var launchAtLoginError: String?
     @Published var shortcutTexts: [GestureEvent: String] = [:]
     @Published var selectedButtonIDs: Set<String> = []
     @Published var status: String = ""
@@ -119,6 +121,7 @@ final class SettingsModel: ObservableObject {
 
     func reload(_ config: AppConfig) {
         self.config = config
+        refreshLaunchAtLogin()
         shortcutTexts = Dictionary(
             uniqueKeysWithValues: GestureEvent.allCases.map { event in
                 (event, config.shortcut(for: event)?.displayName ?? "")
@@ -131,6 +134,20 @@ final class SettingsModel: ObservableObject {
         )
         status = ""
         statusIsError = false
+    }
+
+    func setLaunchAtLogin(_ enabled: Bool) {
+        do {
+            try LaunchAtLogin.setEnabled(enabled)
+            launchAtLoginError = nil
+        } catch {
+            launchAtLoginError = error.localizedDescription
+        }
+        launchAtLogin = LaunchAtLogin.isEnabled
+    }
+
+    func refreshLaunchAtLogin() {
+        launchAtLogin = LaunchAtLogin.isEnabled
     }
 
     func setPermission(accessibility: Bool, inputMonitoring: Bool) {

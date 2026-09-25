@@ -91,8 +91,27 @@ struct SettingsView: View {
     private var generalPane: some View {
         paneLayout(
             title: "General",
-            subtitle: "Device status and permissions."
+            subtitle: "Startup, device status and permissions."
         ) {
+            SettingsCard {
+                SettingsRow(title: "Launch at login", symbol: "power") {
+                    Toggle("", isOn: Binding(
+                        get: { model.launchAtLogin },
+                        set: { model.setLaunchAtLogin($0) }
+                    ))
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                    .labelsHidden()
+                    .accessibilityLabel("Launch at login")
+                }
+            }
+            if let error = model.launchAtLoginError {
+                Text(error)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             SettingsCard {
                 SettingsRow(title: "Device", symbol: "computermouse") {
                     Text(model.deviceName)
