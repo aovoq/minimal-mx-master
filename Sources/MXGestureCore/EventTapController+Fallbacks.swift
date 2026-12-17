@@ -21,10 +21,9 @@ extension EventTapController {
         let button = event.otherMouseButtonNumber
         switch type {
         case .otherMouseDown:
-            guard
-                takenOverButtons[button] == nil,
-                let cid = otherMouseSignalCID(button, event)
-            else { return false }
+            // A new down replaces any stale entry left by a missed up.
+            takenOverButtons[button] = nil
+            guard let cid = otherMouseSignalCID(button, event) else { return false }
             takenOverButtons[button] = cid
             onButtonSignal(.buttonDown(cid: cid))
             return true

@@ -43,7 +43,9 @@ public struct InputDeviceIdentity: Equatable {
             if let cached = lock.withLock({ cache[senderID] }) {
                 return cached
             }
-            let resolved = Self.lookup(senderID: senderID)
+            // Only successes are cached, so a device that was still settling
+            // gets another try on its next press.
+            guard let resolved = Self.lookup(senderID: senderID) else { return nil }
             lock.withLock { cache[senderID] = resolved }
             return resolved
         }

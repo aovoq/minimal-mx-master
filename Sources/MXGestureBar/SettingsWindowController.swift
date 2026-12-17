@@ -303,6 +303,13 @@ final class SettingsModel: ObservableObject {
     private enum ShortcutSlot: Equatable {
         case click(String)
         case gesture(button: String, event: GestureEvent)
+
+        var buttonID: String {
+            switch self {
+            case let .click(id): return id
+            case let .gesture(id, _): return id
+            }
+        }
     }
 
     private var activeShortcutSlots: [(ShortcutSlot, Shortcut)] {
@@ -320,7 +327,12 @@ final class SettingsModel: ObservableObject {
         }
     }
 
+    /// Shortcuts that would clash with `slot`. Only the same button counts:
+    /// the MX Master and another mouse may share a map on purpose.
     private func others(excluding slot: ShortcutSlot) -> [Shortcut] {
-        activeShortcutSlots.compactMap { $0.0 == slot ? nil : $0.1 }
+        activeShortcutSlots.compactMap { other in
+            guard other.0 != slot, other.0.buttonID == slot.buttonID else { return nil }
+            return other.1
+        }
     }
 }
