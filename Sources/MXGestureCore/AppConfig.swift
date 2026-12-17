@@ -128,6 +128,16 @@ public struct AppConfig: Codable, Equatable {
         GestureButtonCatalog.option(containingCID: cid)?.id
     }
 
+    /// Signal CID for an other-mouse button that is assigned Gesture or
+    /// Shortcut. nil means the button keeps its native click.
+    public func otherMouseSignalCID(forButton button: Int) -> UInt16? {
+        guard
+            let option = GestureButtonCatalog.otherMouseOption(button: button),
+            assignment(forButtonID: option.id).action != .default
+        else { return nil }
+        return option.signalCID
+    }
+
     public func clickShortcut(forButtonID id: String) -> Shortcut? {
         let assigned = assignment(forButtonID: id)
         guard assigned.action == .shortcut else { return nil }

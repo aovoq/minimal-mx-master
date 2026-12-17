@@ -109,6 +109,7 @@ final class SettingsModel: ObservableObject {
     @Published var invertThumbWheel = false
     @Published var deviceName: String = HIDDeviceStatus.notConnected.name
     @Published var lastEvent: String = "-"
+    @Published var otherMouseName: String?
     @Published var accessibilityAllowed = false
     @Published var inputMonitoringAllowed = false
     @Published var launchAtLogin = LaunchAtLogin.isEnabled

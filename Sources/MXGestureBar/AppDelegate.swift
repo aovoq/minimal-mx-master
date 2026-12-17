@@ -32,6 +32,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func wireCallbacks() {
+        runtime.onOtherMouseSeen = { [weak self] name in
+            self?.settingsWindow.model.otherMouseName = name
+        }
         runtime.onDeviceNameChanged = { [weak self] name in
             self?.settingsWindow.model.deviceName = name
         }

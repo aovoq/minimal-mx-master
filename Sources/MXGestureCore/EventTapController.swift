@@ -13,6 +13,9 @@ public final class EventTapController {
     }
     public var onDelta: (Int, Int) -> Void = { _, _ in }
     public var onButtonSignal: (HIDGestureSignal) -> Void = { _ in }
+    /// Returns a signal CID when this other-mouse button press should be taken
+    /// over (native click dropped). nil leaves the event alone.
+    public var otherMouseSignalCID: (_ button: Int, _ event: CGEvent) -> UInt16? = { _, _ in nil }
     /// Fired when the safety watchdog forces a release because movement has
     /// been dropped for too long without `buttonUp`.
     public var onPanicRelease: () -> Void = {}
@@ -24,6 +27,8 @@ public final class EventTapController {
     private var source: CFRunLoopSource?
     private let currentTime: () -> TimeInterval
     private var dropWatchdog: EventDropWatchdog
+    /// Other-mouse buttons whose down we dropped; their up is dropped too.
+    var takenOverButtons: [Int: UInt16] = [:]
 
     public convenience init() {
         self.init(currentTime: CFAbsoluteTimeGetCurrent)
@@ -78,6 +83,7 @@ public final class EventTapController {
         }
         source = nil
         tap = nil
+        takenOverButtons.removeAll()
         dropWatchdog.reset()
     }
 
@@ -97,6 +103,10 @@ public final class EventTapController {
 
         if event.isMXGestureSyntheticEvent {
             return Unmanaged.passUnretained(event)
+        }
+
+        if type.isOtherMouseButtonEvent, takeOverOtherMouseButton(type: type, event: event) {
+            return nil
         }
 
         let inputPolicy = policy()

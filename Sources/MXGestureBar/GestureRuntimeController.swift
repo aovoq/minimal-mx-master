@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import MXGestureCore
 
@@ -5,6 +6,7 @@ final class GestureRuntimeController {
     var onDeviceNameChanged: ((String) -> Void)?
     var onGestureEvent: ((GestureEvent) -> Void)?
     var onHoldingChanged: ((Bool) -> Void)?
+    var onOtherMouseSeen: ((String) -> Void)?
 
     private var config: AppConfig
     private lazy var recognizer = GestureRecognizer(settings: config.gesture)
@@ -17,6 +19,8 @@ final class GestureRuntimeController {
     private var state = GestureRuntimeState()
     private var captureServicesActive = false
     private var activeGestureButtonID: String?
+    private var cursorFrozenAt: CGPoint?
+    private var lastOtherMouseName: String?
 
     init(
         config: AppConfig,
@@ -80,6 +84,8 @@ final class GestureRuntimeController {
         }
         recognizer.onHoldChanged = { [weak self] holding in
             guard !holding else { return }
+            self?.state.endHold()
+            self?.unfreezeCursor()
             self?.publishHolding(false)
         }
 
@@ -110,6 +116,9 @@ final class GestureRuntimeController {
         }
         eventTap.onButtonSignal = { [weak self] signal in
             self?.handleGestureSignal(signal)
+        }
+        eventTap.otherMouseSignalCID = { [weak self] button, event in
+            self?.otherMouseSignalCID(button: button, event: event)
         }
         eventTap.onPanicRelease = { [weak self] in
             DispatchQueue.main.async {
@@ -147,6 +156,28 @@ final class GestureRuntimeController {
         apply(effect)
     }
 
+    /// Takes over an other-mouse button only when it is assigned and the press
+    /// came from a known non-Logitech device. Unknown devices are left alone.
+    private func otherMouseSignalCID(button: Int, event: CGEvent) -> UInt16? {
+        guard config.enabled, let cid = config.otherMouseSignalCID(forButton: button) else {
+            return nil
+        }
+        guard let identity = InputDeviceIdentity.of(event) else {
+            AppLog.gesture.error("Other mouse button \(button): device unknown; leaving native click")
+            return nil
+        }
+        guard !identity.isLogitech else { return nil }
+        let name = identity.product ?? "Other mouse"
+        if name != lastOtherMouseName {
+            lastOtherMouseName = name
+            AppLog.gesture.info("Other mouse: \(name, privacy: .public)")
+            DispatchQueue.main.async { [weak self] in
+                self?.onOtherMouseSeen?(name)
+            }
+        }
+        return cid
+    }
+
     private func buttonID(for cid: UInt16) -> String? {
         if cid == HIDGestureSignal.unknownCID {
             return config.primaryGestureButtonID
@@ -158,6 +189,9 @@ final class GestureRuntimeController {
         switch effect {
         case .beginHold:
             scheduleHoldFailsafe()
+            if state.otherMouseHold, recognizer.isHolding {
+                freezeCursor()
+            }
             publishHolding(true)
         case .endHold:
             cancelHoldFailsafe()
@@ -178,7 +212,24 @@ final class GestureRuntimeController {
         holdReleaseTimer = nil
     }
 
+    /// An other mouse keeps moving the cursor while held, so detach the cursor
+    /// for the hold and put it back where the hold began.
+    private func freezeCursor() {
+        guard cursorFrozenAt == nil else { return }
+        cursorFrozenAt = CGEvent(source: nil)?.location ?? .zero
+        CGAssociateMouseAndMouseCursorPosition(0)
+    }
+
+    private func unfreezeCursor() {
+        guard let point = cursorFrozenAt else { return }
+        cursorFrozenAt = nil
+        CGWarpMouseCursorPosition(point)
+        CGAssociateMouseAndMouseCursorPosition(1)
+    }
+
     private func releaseHeldGesture() {
+        state.endHold()
+        unfreezeCursor()
         activeGestureButtonID = nil
         recognizer.forceRelease()
         publishHolding(false)
