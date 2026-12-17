@@ -33,10 +33,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func wireCallbacks() {
         runtime.onDeviceNameChanged = { [weak self] name in
-            self?.menu.setDevice(name)
+            self?.settingsWindow.model.deviceName = name
         }
         runtime.onGestureEvent = { [weak self] event in
-            self?.menu.setLast(event.rawValue)
+            self?.settingsWindow.model.lastEvent = event.rawValue
         }
         runtime.onHoldingChanged = { [weak self] holding in
             self?.menu.setHolding(holding)
@@ -45,25 +45,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.onToggleEnabled = { [weak self] enabled in
             self?.setEnabled(enabled)
         }
-        menu.onOpenAccessibility = {
-            PermissionManager.requestAccessibilityPrompt()
-            PermissionManager.openAccessibilitySettings()
-        }
-        menu.onOpenInputMonitoring = {
-            PermissionManager.requestInputMonitoringPrompt()
-            PermissionManager.openInputMonitoringSettings()
-        }
         menu.onOpenSettings = { [weak self] in self?.openSettings() }
-        menu.onRestartHID = { [weak self] in self?.restartHID() }
         menu.onQuit = { NSApp.terminate(nil) }
 
         settingsWindow.onSave = { [weak self] config in
             self?.applyConfig(config)
         }
+        settingsWindow.model.onOpenAccessibility = {
+            PermissionManager.requestAccessibilityPrompt()
+            PermissionManager.openAccessibilitySettings()
+        }
+        settingsWindow.model.onOpenInputMonitoring = {
+            PermissionManager.requestInputMonitoringPrompt()
+            PermissionManager.openInputMonitoringSettings()
+        }
+        settingsWindow.model.onRestartHID = { [weak self] in self?.restartHID() }
     }
 
     private func showInitialMenuState() {
-        menu.setDevice(HIDDeviceStatus.notConnected.name)
         updatePermissionMenu(with: .current)
     }
 
@@ -126,6 +125,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             accessibility: permissions.accessibility,
             inputMonitoring: permissions.inputMonitoring
         )
+        settingsWindow.model.setPermission(
+            accessibility: permissions.accessibility,
+            inputMonitoring: permissions.inputMonitoring
+        )
     }
 
     private func requestMissingPermissions() {
@@ -141,6 +144,5 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func applyConfig(_ config: AppConfig) {
         self.config = config
         runtime.update(config: config)
-        menu.setConfig(config)
     }
 }

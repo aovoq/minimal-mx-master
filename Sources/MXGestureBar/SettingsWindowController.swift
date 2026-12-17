@@ -7,7 +7,7 @@ final class SettingsWindowController: NSWindowController {
         didSet { model.onSave = onSave }
     }
 
-    private let model: SettingsModel
+    let model: SettingsModel
 
     init(config: AppConfig) {
         let model = SettingsModel(config: config)
@@ -74,6 +74,7 @@ final class SettingsWindowController: NSWindowController {
 
 final class SettingsModel: ObservableObject {
     enum Pane: String, CaseIterable, Identifiable {
+        case general
         case buttons
         case gestures
         case wheels
@@ -82,6 +83,7 @@ final class SettingsModel: ObservableObject {
 
         var title: String {
             switch self {
+            case .general: return "General"
             case .buttons: return "Buttons"
             case .gestures: return "Gestures"
             case .wheels: return "Wheels"
@@ -90,6 +92,7 @@ final class SettingsModel: ObservableObject {
 
         var symbol: String {
             switch self {
+            case .general: return "gearshape"
             case .buttons: return "computermouse"
             case .gestures: return "hand.draw"
             case .wheels: return "arrow.up.arrow.down"
@@ -97,17 +100,26 @@ final class SettingsModel: ObservableObject {
         }
     }
 
-    @Published var pane: Pane = .buttons
+    @Published var pane: Pane = .general
     @Published var assignments: [String: ButtonAssignment] = [:]
     @Published var gestureMapButtonID: String = "gesture"
     @Published var gestureShortcuts: [String: [GestureEvent: Shortcut]] = [:]
     @Published var clickShortcuts: [String: Shortcut] = [:]
     @Published var invertMainWheel = false
     @Published var invertThumbWheel = false
+    @Published var deviceName: String = HIDDeviceStatus.notConnected.name
+    @Published var lastEvent: String = "-"
+    @Published var accessibilityAllowed = false
+    @Published var inputMonitoringAllowed = false
+    @Published var launchAtLogin = LaunchAtLogin.isEnabled
+    @Published var launchAtLoginError: String?
     @Published var status: String = ""
     @Published var statusIsError = false
 
     var onSave: ((AppConfig) -> Void)?
+    var onOpenAccessibility: (() -> Void)?
+    var onOpenInputMonitoring: (() -> Void)?
+    var onRestartHID: (() -> Void)?
 
     private var config: AppConfig
 
@@ -130,6 +142,7 @@ final class SettingsModel: ObservableObject {
 
     func reload(_ config: AppConfig) {
         self.config = config
+        refreshLaunchAtLogin()
         assignments = config.resolvedAssignments
         clickShortcuts = Dictionary(
             uniqueKeysWithValues: GestureButtonCatalog.options.map { option in
@@ -160,6 +173,25 @@ final class SettingsModel: ObservableObject {
         invertThumbWheel = config.wheels.invertThumb
         status = ""
         statusIsError = false
+    }
+
+    func setLaunchAtLogin(_ enabled: Bool) {
+        do {
+            try LaunchAtLogin.setEnabled(enabled)
+            launchAtLoginError = nil
+        } catch {
+            launchAtLoginError = error.localizedDescription
+        }
+        launchAtLogin = LaunchAtLogin.isEnabled
+    }
+
+    func refreshLaunchAtLogin() {
+        launchAtLogin = LaunchAtLogin.isEnabled
+    }
+
+    func setPermission(accessibility: Bool, inputMonitoring: Bool) {
+        if accessibilityAllowed != accessibility { accessibilityAllowed = accessibility }
+        if inputMonitoringAllowed != inputMonitoring { inputMonitoringAllowed = inputMonitoring }
     }
 
     func actionBinding(for option: GestureButtonCatalog.Option) -> Binding<ButtonAction> {
