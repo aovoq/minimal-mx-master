@@ -83,4 +83,20 @@ final class GestureInputPolicyTests: XCTestCase {
         XCTAssertEqual(policy.mode, .disabled)
         XCTAssertFalse(policy.usesButtonFallback)
     }
+
+    func testOtherMouseHoldWorksWithoutAnMXMasterAndOnlyWhileHolding() {
+        let holding = GestureInputPolicy(
+            isEnabled: true, hidStatus: .notConnected, isHolding: true, otherMouseHold: true)
+        XCTAssertEqual(holding.mode, .otherMouseHold)
+        XCTAssertTrue(holding.usesMovementFallback)
+        XCTAssertTrue(holding.blocksMovement)
+
+        let released = GestureInputPolicy(
+            isEnabled: true, hidStatus: .notConnected, isHolding: false, otherMouseHold: true)
+        XCTAssertEqual(released.mode, .disabled)
+
+        let off = GestureInputPolicy(
+            isEnabled: false, hidStatus: .notConnected, isHolding: true, otherMouseHold: true)
+        XCTAssertEqual(off.mode, .disabled)
+    }
 }

@@ -109,6 +109,7 @@ final class SettingsModel: ObservableObject {
     @Published var invertThumbWheel = false
     @Published var deviceName: String = HIDDeviceStatus.notConnected.name
     @Published var lastEvent: String = "-"
+    @Published var otherMouseName: String?
     @Published var accessibilityAllowed = false
     @Published var inputMonitoringAllowed = false
     @Published var launchAtLogin = LaunchAtLogin.isEnabled
@@ -201,8 +202,11 @@ final class SettingsModel: ObservableObject {
                 var assigned = self.assignments[option.id] ?? ButtonAssignment()
                 assigned.action = action
                 if action == .gesture, assigned.mappings.isEmpty {
-                    assigned.mappings = AppConfig.defaultMappings
-                    self.ensureGestureShortcutTexts(for: option.id)
+                    let starting = self.startingGestureShortcuts(for: option.id)
+                    self.gestureShortcuts[option.id] = starting
+                    assigned.mappings = Dictionary(
+                        uniqueKeysWithValues: starting.map { ($0.key.rawValue, $0.value) }
+                    )
                 }
                 self.assignments[option.id] = assigned
                 if action == .gesture, !self.gestureMapButtonIDs.contains(self.gestureMapButtonID) {
@@ -230,6 +234,11 @@ final class SettingsModel: ObservableObject {
                 self.gestureShortcuts[self.gestureMapButtonID] = map
             }
         )
+    }
+
+    /// The button being edited has a native click that a plain press can replay.
+    var gestureMapButtonHasNativeClick: Bool {
+        GestureButtonCatalog.option(id: gestureMapButtonID)?.replayButton != nil
     }
 
     func clickIssue(for option: GestureButtonCatalog.Option) -> ShortcutFieldIssue? {
@@ -289,6 +298,28 @@ final class SettingsModel: ObservableObject {
         onSave?(next)
     }
 
+    /// A button newly set to Gesture starts from the map of a button that
+    /// already has one (the MX Master's Gesture button first), so a second
+    /// mouse behaves like the first until it is edited.
+    private func startingGestureShortcuts(for buttonID: String) -> [GestureEvent: Shortcut] {
+        let source = gestureMapButtonIDs.first { $0 != buttonID && !(assignments[$0]?.mappings.isEmpty ?? true) }
+        var map: [GestureEvent: Shortcut]
+        if let source, let existing = gestureShortcuts[source] {
+            map = existing
+        } else {
+            map = Dictionary(
+                uniqueKeysWithValues: GestureEvent.allCases.map { event in
+                    (event, AppConfig.defaultMappings[event.rawValue] ?? Shortcut(keys: []))
+                }
+            )
+        }
+        // A plain press of Back or Forward should still go back or forward.
+        if GestureButtonCatalog.option(id: buttonID)?.replayButton != nil {
+            map[.click] = .native
+        }
+        return map
+    }
+
     private func ensureGestureShortcutTexts(for buttonID: String) {
         if gestureShortcuts[buttonID] == nil || gestureShortcuts[buttonID]?.isEmpty == true {
             gestureShortcuts[buttonID] = Dictionary(
@@ -302,6 +333,13 @@ final class SettingsModel: ObservableObject {
     private enum ShortcutSlot: Equatable {
         case click(String)
         case gesture(button: String, event: GestureEvent)
+
+        var buttonID: String {
+            switch self {
+            case let .click(id): return id
+            case let .gesture(id, _): return id
+            }
+        }
     }
 
     private var activeShortcutSlots: [(ShortcutSlot, Shortcut)] {
@@ -319,7 +357,12 @@ final class SettingsModel: ObservableObject {
         }
     }
 
+    /// Shortcuts that would clash with `slot`. Only the same button counts:
+    /// the MX Master and another mouse may share a map on purpose.
     private func others(excluding slot: ShortcutSlot) -> [Shortcut] {
-        activeShortcutSlots.compactMap { $0.0 == slot ? nil : $0.1 }
+        activeShortcutSlots.compactMap { other in
+            guard other.0 != slot, other.0.buttonID == slot.buttonID else { return nil }
+            return other.1
+        }
     }
 }

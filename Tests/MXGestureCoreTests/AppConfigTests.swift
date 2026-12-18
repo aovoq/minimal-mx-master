@@ -88,7 +88,8 @@ final class AppConfigTests: XCTestCase {
         XCTAssertNil(config.shortcut(for: .up, buttonID: "back"))
         XCTAssertEqual(config.shortcut(for: .up, buttonID: "smartShift"), Shortcut(keys: ["cmd", "shift", "tab"]))
         XCTAssertNil(config.shortcut(for: .click, buttonID: "smartShift"))
-        XCTAssertEqual(config.shortcut(for: .click, buttonID: "gesture"), Shortcut(keys: ["ctrl", "up"]))
+        XCTAssertEqual(config.shortcut(for: .click, buttonID: "gesture"), Shortcut(keys: ["cmd", "tab"]))
+        XCTAssertEqual(config.shortcut(for: .up, buttonID: "gesture"), Shortcut(keys: ["ctrl", "up"]))
     }
 
     func testAllDefaultButtonsDoNotDivert() {

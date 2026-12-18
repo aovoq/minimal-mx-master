@@ -143,6 +143,63 @@ final class EventTapControllerTests: XCTestCase {
         XCTAssertTrue(signals.isEmpty)
     }
 
+    func testOtherMouseTakeoverDropsDownAndUpAsAPairEvenWhenDisabled() {
+        let controller = EventTapController()
+        controller.eventHandlingAllowed = { true }
+        controller.policy = { GestureInputPolicy(mode: .disabled, isHolding: false) }
+        var takeOver = true
+        controller.otherMouseSignalCID = { button, _ in
+            takeOver && button == 3 ? 0xFE03 : nil
+        }
+        var signals: [HIDGestureSignal] = []
+        controller.onButtonSignal = { signals.append($0) }
+
+        XCTAssertNil(controller.handleForTesting(
+            type: .otherMouseDown, event: makeOtherMouseEvent(type: .otherMouseDown, buttonNumber: 3)))
+        // Even if the assignment changes mid-press, the up still pairs with the down.
+        takeOver = false
+        XCTAssertNil(controller.handleForTesting(
+            type: .otherMouseUp, event: makeOtherMouseEvent(type: .otherMouseUp, buttonNumber: 3)))
+        XCTAssertEqual(signals, [.buttonDown(cid: 0xFE03), .buttonUp(cid: 0xFE03)])
+
+        // An up whose down was not taken passes through untouched.
+        takeOver = true
+        XCTAssertNotNil(controller.handleForTesting(
+            type: .otherMouseUp, event: makeOtherMouseEvent(type: .otherMouseUp, buttonNumber: 3)))
+        // Unassigned buttons pass through.
+        XCTAssertNotNil(controller.handleForTesting(
+            type: .otherMouseDown, event: makeOtherMouseEvent(type: .otherMouseDown, buttonNumber: 4)))
+        XCTAssertEqual(signals.count, 2)
+    }
+
+    func testClicksAndScrollAreObservedButNeverDroppedDuringAHold() {
+        let controller = EventTapController()
+        controller.eventHandlingAllowed = { true }
+        controller.policy = { GestureInputPolicy(mode: .otherMouseHold, isHolding: true) }
+        var observed = 0
+        controller.onPointerActivity = { _ in observed += 1 }
+
+        let click = CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown,
+                            mouseCursorPosition: .zero, mouseButton: .left)!
+        XCTAssertNotNil(controller.handleForTesting(type: .leftMouseDown, event: click))
+        let scroll = CGEvent(scrollWheelEvent2Source: nil, units: .pixel,
+                             wheelCount: 1, wheel1: 3, wheel2: 0, wheel3: 0)!
+        XCTAssertNotNil(controller.handleForTesting(type: .scrollWheel, event: scroll))
+        XCTAssertNil(controller.handleForTesting(type: .mouseMoved, event: makeMouseMoved(dx: 1, dy: 0)))
+        XCTAssertEqual(observed, 3)
+    }
+
+    func testOtherMouseHoldBlocksMovementAndReportsDeltas() {
+        let controller = EventTapController()
+        controller.eventHandlingAllowed = { true }
+        controller.policy = { GestureInputPolicy(mode: .otherMouseHold, isHolding: true) }
+        var deltas: [[Int]] = []
+        controller.onDelta = { deltas.append([$0, $1]) }
+
+        XCTAssertNil(controller.handleForTesting(type: .mouseMoved, event: makeMouseMoved(dx: 7, dy: -3)))
+        XCTAssertEqual(deltas, [[7, -3]])
+    }
+
     private func makeMouseMoved(dx: Int64, dy: Int64) -> CGEvent {
         let event = CGEvent(
             mouseEventSource: nil,

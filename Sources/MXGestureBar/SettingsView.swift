@@ -181,8 +181,27 @@ struct SettingsView: View {
             title: "Buttons",
             subtitle: "What each button does. Gesture starts a hold with that button’s own swipe map. Diverting replaces the native click; left and right stay native unless the mouse can divert them."
         ) {
+            ForEach(GestureButtonCatalog.Group.allCases, id: \.self) { group in
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 6) {
+                        Text(group.title)
+                            .font(.system(size: 12, weight: .semibold))
+                        if group == .otherMouse {
+                            Text(model.otherMouseName.map { "Last used: \($0)" } ?? "Any non-Logitech mouse")
+                                .font(.system(size: 11))
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.leading, 4)
+                    buttonsCard(GestureButtonCatalog.options(in: group))
+                }
+            }
+        }
+    }
+
+    private func buttonsCard(_ options: [GestureButtonCatalog.Option]) -> some View {
             SettingsCard {
-                ForEach(Array(GestureButtonCatalog.options.enumerated()), id: \.element.id) { index, option in
+                ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
                     if index > 0 {
                         SettingsRowDivider()
                     }
@@ -206,18 +225,17 @@ struct SettingsView: View {
                             .pickerStyle(.menu)
                             .labelsHidden()
                             .frame(width: 112)
-                            .accessibilityLabel(option.title)
+                            .accessibilityLabel(option.displayTitle)
                         }
                     }
                 }
             }
-        }
     }
 
     private var gesturesPane: some View {
         paneLayout(
             title: "Gestures",
-            subtitle: "Record a shortcut for click and each swipe. Back, Gesture, and Smart Shift can each have a different map."
+            subtitle: "Record a shortcut for click and each swipe. Each gesture button, on the MX Master or another mouse, has its own map."
         ) {
             if model.gestureMapButtonIDs.isEmpty {
                 SettingsCard {
@@ -232,12 +250,12 @@ struct SettingsView: View {
                     SettingsRow(title: "Button", symbol: "computermouse") {
                         Picker("", selection: $model.gestureMapButtonID) {
                             ForEach(model.gestureMapButtonIDs, id: \.self) { id in
-                                Text(GestureButtonCatalog.option(id: id)?.title ?? id).tag(id)
+                                Text(GestureButtonCatalog.option(id: id)?.displayTitle ?? id).tag(id)
                             }
                         }
                         .pickerStyle(.menu)
                         .labelsHidden()
-                        .frame(width: 140)
+                        .frame(width: 200)
                         .accessibilityLabel("Gesture button")
                     }
                 }
@@ -328,10 +346,10 @@ struct SettingsView: View {
     private func symbol(forButton id: String) -> String {
         switch id {
         case "gesture": return "hand.draw"
-        case "back": return "chevron.left"
-        case "forward": return "chevron.right"
+        case "back", "otherBack": return "chevron.left"
+        case "forward", "otherForward": return "chevron.right"
         case "left": return "computermouse"
-        case "middle": return "circle"
+        case "middle", "otherMiddle": return "circle"
         case "right": return "computermouse.fill"
         case "smartShift": return "arrow.up.arrow.down"
         default: return "button.horizontal"
@@ -465,7 +483,16 @@ private struct GesturePadView: View {
             )
             .frame(width: 108, height: 22)
 
-            IssueCaption(issue: model.gestureIssue(for: event))
+            if event == .click, model.gestureMapButtonHasNativeClick,
+               !model.gestureShortcutBinding(for: .click).wrappedValue.isNative {
+                Button("Use native click") {
+                    model.gestureShortcutBinding(for: .click).wrappedValue = .native
+                }
+                .buttonStyle(.link)
+                .font(.system(size: 11))
+            } else {
+                IssueCaption(issue: model.gestureIssue(for: event))
+            }
         }
         .frame(width: 116)
     }

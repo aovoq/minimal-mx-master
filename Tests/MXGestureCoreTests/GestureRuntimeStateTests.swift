@@ -55,4 +55,20 @@ final class GestureRuntimeStateTests: XCTestCase {
             .disabled
         )
     }
+
+    func testOtherMouseHoldFollowsTheButtonThatStartedIt() {
+        var state = GestureRuntimeState()
+        _ = state.observe(.buttonDown(cid: 0xFE03), at: 0)
+        XCTAssertTrue(state.otherMouseHold)
+        XCTAssertEqual(state.inputPolicy(isEnabled: true, isHolding: true, now: 0).mode, .otherMouseHold)
+        _ = state.observe(.buttonUp(cid: 0xFE03), at: 1)
+        XCTAssertFalse(state.otherMouseHold)
+
+        _ = state.observe(.buttonDown(cid: 0x00C3), at: 2)
+        XCTAssertFalse(state.otherMouseHold)
+
+        _ = state.observe(.buttonDown(cid: 0xFE02), at: 3)
+        state.endHold()
+        XCTAssertFalse(state.otherMouseHold)
+    }
 }

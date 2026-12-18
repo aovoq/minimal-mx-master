@@ -128,6 +128,22 @@ public struct AppConfig: Codable, Equatable {
         GestureButtonCatalog.option(containingCID: cid)?.id
     }
 
+    /// Signal CID for an other-mouse button that is assigned Gesture or
+    /// Shortcut. nil means the button keeps its native click.
+    public func otherMouseSignalCID(forButton button: Int) -> UInt16? {
+        guard
+            let option = GestureButtonCatalog.otherMouseOption(button: button),
+            assignment(forButtonID: option.id).action != .default
+        else { return nil }
+        return option.signalCID
+    }
+
+    public var hasOtherMouseAssignments: Bool {
+        GestureButtonCatalog.options(in: .otherMouse).contains {
+            assignment(forButtonID: $0.id).action != .default
+        }
+    }
+
     public func clickShortcut(forButtonID id: String) -> Shortcut? {
         let assigned = assignment(forButtonID: id)
         guard assigned.action == .shortcut else { return nil }
@@ -152,8 +168,8 @@ public struct AppConfig: Codable, Equatable {
     }
 
     public static let defaultMappings: [String: Shortcut] = [
-        GestureEvent.click.rawValue: Shortcut(keys: ["ctrl", "up"]),
-        GestureEvent.up.rawValue: Shortcut(keys: ["cmd", "tab"]),
+        GestureEvent.click.rawValue: Shortcut(keys: ["cmd", "tab"]),
+        GestureEvent.up.rawValue: Shortcut(keys: ["ctrl", "up"]),
         GestureEvent.down.rawValue: Shortcut(keys: ["ctrl", "down"]),
         GestureEvent.left.rawValue: Shortcut(keys: ["ctrl", "right"]),
         GestureEvent.right.rawValue: Shortcut(keys: ["ctrl", "left"])

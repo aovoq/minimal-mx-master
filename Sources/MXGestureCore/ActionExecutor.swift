@@ -32,6 +32,7 @@ public final class ActionExecutor {
         queue.async { [weak self] in
             guard let self, self.enabled else { return }
             AppLog.gesture.info("Execute shortcut \(shortcut.displayName, privacy: .public)")
+            guard !shortcut.isNative else { return }
             self.post(shortcut)
         }
     }
@@ -42,7 +43,28 @@ public final class ActionExecutor {
         AppLog.gesture.info(
             "Execute \(button, privacy: .public) \(event.rawValue, privacy: .public) -> \(shortcut.displayName, privacy: .public)"
         )
+        if shortcut.isNative {
+            if let number = GestureButtonCatalog.option(id: button)?.replayButton {
+                postClick(button: number)
+            }
+            return
+        }
         post(shortcut)
+    }
+
+    private func postClick(button number: Int) {
+        let location = CGEvent(source: nil)?.location ?? .zero
+        for type in [CGEventType.otherMouseDown, .otherMouseUp] {
+            guard let event = CGEvent(
+                mouseEventSource: eventSource,
+                mouseType: type,
+                mouseCursorPosition: location,
+                mouseButton: CGMouseButton(rawValue: UInt32(number)) ?? .center
+            ) else { continue }
+            event.setIntegerValueField(.mouseEventButtonNumber, value: Int64(number))
+            event.setIntegerValueField(.eventSourceUserData, value: SyntheticEventMarker.userData)
+            event.post(tap: .cgSessionEventTap)
+        }
     }
 
     private func post(_ shortcut: Shortcut) {
