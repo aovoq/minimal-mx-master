@@ -168,8 +168,8 @@ public struct AppConfig: Codable, Equatable {
     }
 
     public static let defaultMappings: [String: Shortcut] = [
-        GestureEvent.click.rawValue: Shortcut(keys: ["ctrl", "up"]),
-        GestureEvent.up.rawValue: Shortcut(keys: ["cmd", "tab"]),
+        GestureEvent.click.rawValue: Shortcut(keys: ["cmd", "tab"]),
+        GestureEvent.up.rawValue: Shortcut(keys: ["ctrl", "up"]),
         GestureEvent.down.rawValue: Shortcut(keys: ["ctrl", "down"]),
         GestureEvent.left.rawValue: Shortcut(keys: ["ctrl", "right"]),
         GestureEvent.right.rawValue: Shortcut(keys: ["ctrl", "left"])
