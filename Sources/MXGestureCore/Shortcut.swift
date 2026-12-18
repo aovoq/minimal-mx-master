@@ -31,15 +31,24 @@ public struct Shortcut: Codable, Equatable {
         self.init(keys: names)
     }
 
+    /// "Do what the button does natively": replay its own click.
+    public static let native = Shortcut(keys: [nativeKey])
+    static let nativeKey = "native"
+
+    public var isNative: Bool {
+        keys == [Self.nativeKey]
+    }
+
     public var displayName: String {
         keys.joined(separator: "+")
     }
 
     public var glyphDisplay: String {
-        keys.map(Self.glyph(for:)).joined()
+        isNative ? "Native" : keys.map(Self.glyph(for:)).joined()
     }
 
     public var isValid: Bool {
+        if isNative { return true }
         let nonModifiers = keys.filter { !ShortcutKeyMap.isModifier($0) }
         return nonModifiers.count == 1 && ShortcutKeyMap.keyCode(for: nonModifiers[0]) != nil
     }

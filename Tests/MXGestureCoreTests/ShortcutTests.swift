@@ -55,4 +55,19 @@ final class ShortcutTests: XCTestCase {
         XCTAssertEqual(ShortcutFieldIssue.evaluate(valid, others: [valid, other]), .duplicate)
         XCTAssertNil(ShortcutFieldIssue.evaluate(valid, others: [other, empty]))
     }
+
+    func testNativeClickIsValidAndShownAsNative() {
+        XCTAssertTrue(Shortcut.native.isNative)
+        XCTAssertTrue(Shortcut.native.isValid)
+        XCTAssertEqual(Shortcut.native.glyphDisplay, "Native")
+        XCTAssertNil(ShortcutFieldIssue.evaluate(.native, others: []))
+        XCTAssertFalse(Shortcut(keys: ["cmd", "]"]).isNative)
+    }
+
+    func testNativeClickReplaysTheButtonsOwnNumber() {
+        XCTAssertEqual(GestureButtonCatalog.option(id: "otherForward")?.replayButton, 4)
+        XCTAssertEqual(GestureButtonCatalog.option(id: "back")?.replayButton, 3)
+        XCTAssertNil(GestureButtonCatalog.option(id: "gesture")?.replayButton)
+        XCTAssertNil(GestureButtonCatalog.option(id: "left")?.replayButton)
+    }
 }

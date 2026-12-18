@@ -236,6 +236,11 @@ final class SettingsModel: ObservableObject {
         )
     }
 
+    /// The button being edited has a native click that a plain press can replay.
+    var gestureMapButtonHasNativeClick: Bool {
+        GestureButtonCatalog.option(id: gestureMapButtonID)?.replayButton != nil
+    }
+
     func clickIssue(for option: GestureButtonCatalog.Option) -> ShortcutFieldIssue? {
         guard assignments[option.id]?.action == .shortcut else { return nil }
         let slot = ShortcutSlot.click(option.id)
@@ -298,14 +303,21 @@ final class SettingsModel: ObservableObject {
     /// mouse behaves like the first until it is edited.
     private func startingGestureShortcuts(for buttonID: String) -> [GestureEvent: Shortcut] {
         let source = gestureMapButtonIDs.first { $0 != buttonID && !(assignments[$0]?.mappings.isEmpty ?? true) }
-        if let source, let map = gestureShortcuts[source] {
-            return map
+        var map: [GestureEvent: Shortcut]
+        if let source, let existing = gestureShortcuts[source] {
+            map = existing
+        } else {
+            map = Dictionary(
+                uniqueKeysWithValues: GestureEvent.allCases.map { event in
+                    (event, AppConfig.defaultMappings[event.rawValue] ?? Shortcut(keys: []))
+                }
+            )
         }
-        return Dictionary(
-            uniqueKeysWithValues: GestureEvent.allCases.map { event in
-                (event, AppConfig.defaultMappings[event.rawValue] ?? Shortcut(keys: []))
-            }
-        )
+        // A plain press of Back or Forward should still go back or forward.
+        if GestureButtonCatalog.option(id: buttonID)?.replayButton != nil {
+            map[.click] = .native
+        }
+        return map
     }
 
     private func ensureGestureShortcutTexts(for buttonID: String) {

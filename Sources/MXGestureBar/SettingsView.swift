@@ -483,7 +483,16 @@ private struct GesturePadView: View {
             )
             .frame(width: 108, height: 22)
 
-            IssueCaption(issue: model.gestureIssue(for: event))
+            if event == .click, model.gestureMapButtonHasNativeClick,
+               !model.gestureShortcutBinding(for: .click).wrappedValue.isNative {
+                Button("Use native click") {
+                    model.gestureShortcutBinding(for: .click).wrappedValue = .native
+                }
+                .buttonStyle(.link)
+                .font(.system(size: 11))
+            } else {
+                IssueCaption(issue: model.gestureIssue(for: event))
+            }
         }
         .frame(width: 116)
     }

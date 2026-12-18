@@ -23,6 +23,14 @@ public enum GestureButtonCatalog {
         public var group: Group = .mxMaster
         /// CGEvent `mouseEventButtonNumber` for other-mouse buttons.
         public var mouseButton: Int? = nil
+        /// Button number to replay for a Native click. nil: the button has no
+        /// click worth replaying (thumb gesture, Smart Shift) or replaying is
+        /// unsafe (left, right).
+        public var nativeButton: Int? = nil
+
+        public var replayButton: Int? {
+            nativeButton ?? mouseButton
+        }
 
         /// Signal ID used for other-mouse buttons. These never reach a device.
         public var signalCID: UInt16? {
@@ -38,10 +46,10 @@ public enum GestureButtonCatalog {
 
     public static let options: [Option] = [
         Option(id: "gesture", title: "Gesture", cids: ReprogControls.preferredGestureCIDs),
-        Option(id: "back", title: "Back", cids: [0x0053]),
-        Option(id: "forward", title: "Forward", cids: [0x0056]),
+        Option(id: "back", title: "Back", cids: [0x0053], nativeButton: 3),
+        Option(id: "forward", title: "Forward", cids: [0x0056], nativeButton: 4),
         Option(id: "left", title: "Left", cids: [0x0050]),
-        Option(id: "middle", title: "Middle", cids: [0x0052]),
+        Option(id: "middle", title: "Middle", cids: [0x0052], nativeButton: 2),
         Option(id: "right", title: "Right", cids: [0x0051]),
         Option(id: "smartShift", title: "Smart Shift", cids: [0x00C4]),
         Option(id: "otherMiddle", title: "Middle", cids: [], group: .otherMouse, mouseButton: 2),
