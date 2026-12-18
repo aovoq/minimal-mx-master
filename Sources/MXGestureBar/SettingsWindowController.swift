@@ -202,8 +202,11 @@ final class SettingsModel: ObservableObject {
                 var assigned = self.assignments[option.id] ?? ButtonAssignment()
                 assigned.action = action
                 if action == .gesture, assigned.mappings.isEmpty {
-                    assigned.mappings = AppConfig.defaultMappings
-                    self.ensureGestureShortcutTexts(for: option.id)
+                    let starting = self.startingGestureShortcuts(for: option.id)
+                    self.gestureShortcuts[option.id] = starting
+                    assigned.mappings = Dictionary(
+                        uniqueKeysWithValues: starting.map { ($0.key.rawValue, $0.value) }
+                    )
                 }
                 self.assignments[option.id] = assigned
                 if action == .gesture, !self.gestureMapButtonIDs.contains(self.gestureMapButtonID) {
@@ -288,6 +291,21 @@ final class SettingsModel: ObservableObject {
         statusIsError = false
         status = "Saved"
         onSave?(next)
+    }
+
+    /// A button newly set to Gesture starts from the map of a button that
+    /// already has one (the MX Master's Gesture button first), so a second
+    /// mouse behaves like the first until it is edited.
+    private func startingGestureShortcuts(for buttonID: String) -> [GestureEvent: Shortcut] {
+        let source = gestureMapButtonIDs.first { $0 != buttonID && !(assignments[$0]?.mappings.isEmpty ?? true) }
+        if let source, let map = gestureShortcuts[source] {
+            return map
+        }
+        return Dictionary(
+            uniqueKeysWithValues: GestureEvent.allCases.map { event in
+                (event, AppConfig.defaultMappings[event.rawValue] ?? Shortcut(keys: []))
+            }
+        )
     }
 
     private func ensureGestureShortcutTexts(for buttonID: String) {
