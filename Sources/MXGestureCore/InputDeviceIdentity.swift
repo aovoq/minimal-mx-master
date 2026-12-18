@@ -19,10 +19,16 @@ public struct InputDeviceIdentity: Equatable {
 
     public static func of(_ event: CGEvent) -> InputDeviceIdentity? {
         guard let senderID = senderID(of: event) else { return nil }
-        return resolver.identity(senderID: senderID)
+        return identity(senderID: senderID)
     }
 
-    static func senderID(of event: CGEvent) -> UInt64? {
+    public static func identity(senderID: UInt64) -> InputDeviceIdentity? {
+        resolver.identity(senderID: senderID)
+    }
+
+    /// Movement, left/right clicks and scrolling carry a sender ID; the extra
+    /// buttons (otherMouseDown/Up) do not, at least on macOS 27.
+    public static func senderID(of event: CGEvent) -> UInt64? {
         guard
             let copyHIDEvent = PrivateSymbols.copyIOHIDEvent,
             let getSenderID = PrivateSymbols.getSenderID,

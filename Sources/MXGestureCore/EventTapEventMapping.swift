@@ -5,6 +5,14 @@ extension CGEventType {
         self == .tapDisabledByTimeout || self == .tapDisabledByUserInput
     }
 
+    var isObserveOnly: Bool {
+        self == .leftMouseDown || self == .rightMouseDown || self == .scrollWheel
+    }
+
+    var isPointerActivity: Bool {
+        isObserveOnly || self == .mouseMoved || self == .otherMouseDragged
+    }
+
     var isOtherMouseButtonEvent: Bool {
         self == .otherMouseDown || self == .otherMouseUp
     }

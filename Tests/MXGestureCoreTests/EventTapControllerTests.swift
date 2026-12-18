@@ -172,6 +172,23 @@ final class EventTapControllerTests: XCTestCase {
         XCTAssertEqual(signals.count, 2)
     }
 
+    func testClicksAndScrollAreObservedButNeverDroppedDuringAHold() {
+        let controller = EventTapController()
+        controller.eventHandlingAllowed = { true }
+        controller.policy = { GestureInputPolicy(mode: .otherMouseHold, isHolding: true) }
+        var observed = 0
+        controller.onPointerActivity = { _ in observed += 1 }
+
+        let click = CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown,
+                            mouseCursorPosition: .zero, mouseButton: .left)!
+        XCTAssertNotNil(controller.handleForTesting(type: .leftMouseDown, event: click))
+        let scroll = CGEvent(scrollWheelEvent2Source: nil, units: .pixel,
+                             wheelCount: 1, wheel1: 3, wheel2: 0, wheel3: 0)!
+        XCTAssertNotNil(controller.handleForTesting(type: .scrollWheel, event: scroll))
+        XCTAssertNil(controller.handleForTesting(type: .mouseMoved, event: makeMouseMoved(dx: 1, dy: 0)))
+        XCTAssertEqual(observed, 3)
+    }
+
     func testOtherMouseHoldBlocksMovementAndReportsDeltas() {
         let controller = EventTapController()
         controller.eventHandlingAllowed = { true }

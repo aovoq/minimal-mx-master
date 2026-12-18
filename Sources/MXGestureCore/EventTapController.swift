@@ -16,6 +16,9 @@ public final class EventTapController {
     /// Returns a signal CID when this other-mouse button press should be taken
     /// over (native click dropped). nil leaves the event alone.
     public var otherMouseSignalCID: (_ button: Int, _ event: CGEvent) -> UInt16? = { _, _ in nil }
+    /// Sees every movement, click and scroll before it is handled, so the
+    /// runtime can tell which mouse is in use. Never changes the event.
+    public var onPointerActivity: (CGEvent) -> Void = { _ in }
     /// Fired when the safety watchdog forces a release because movement has
     /// been dropped for too long without `buttonUp`.
     public var onPanicRelease: () -> Void = {}
@@ -48,6 +51,9 @@ public final class EventTapController {
             (1 << CGEventType.otherMouseDragged.rawValue) |
             (1 << CGEventType.otherMouseDown.rawValue) |
             (1 << CGEventType.otherMouseUp.rawValue) |
+            (1 << CGEventType.leftMouseDown.rawValue) |
+            (1 << CGEventType.rightMouseDown.rawValue) |
+            (1 << CGEventType.scrollWheel.rawValue) |
             (1 << CGEventType.tapDisabledByTimeout.rawValue) |
             (1 << CGEventType.tapDisabledByUserInput.rawValue)
 
@@ -102,6 +108,14 @@ public final class EventTapController {
         }
 
         if event.isMXGestureSyntheticEvent {
+            return Unmanaged.passUnretained(event)
+        }
+
+        if type.isPointerActivity {
+            onPointerActivity(event)
+        }
+        // Only observed for device tracking; never part of a gesture.
+        if type.isObserveOnly {
             return Unmanaged.passUnretained(event)
         }
 

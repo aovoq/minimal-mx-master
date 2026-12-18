@@ -138,6 +138,12 @@ public struct AppConfig: Codable, Equatable {
         return option.signalCID
     }
 
+    public var hasOtherMouseAssignments: Bool {
+        GestureButtonCatalog.options(in: .otherMouse).contains {
+            assignment(forButtonID: $0.id).action != .default
+        }
+    }
+
     public func clickShortcut(forButtonID id: String) -> Shortcut? {
         let assigned = assignment(forButtonID: id)
         guard assigned.action == .shortcut else { return nil }

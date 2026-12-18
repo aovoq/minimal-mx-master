@@ -13,6 +13,7 @@ final class GestureRuntimeController {
     private lazy var executor = ActionExecutor(config: config)
     private let hidManager = HIDDeviceManager()
     private let eventTap = EventTapController()
+    private let pointerDevices = PointerDeviceTracker()
     private let currentTime: () -> TimeInterval
 
     private var holdReleaseTimer: Timer?
@@ -117,6 +118,10 @@ final class GestureRuntimeController {
         eventTap.onButtonSignal = { [weak self] signal in
             self?.handleGestureSignal(signal)
         }
+        eventTap.onPointerActivity = { [weak self] event in
+            guard let self, self.config.hasOtherMouseAssignments else { return }
+            self.pointerDevices.observe(event)
+        }
         eventTap.otherMouseSignalCID = { [weak self] button, event in
             self?.otherMouseSignalCID(button: button, event: event)
         }
@@ -162,7 +167,7 @@ final class GestureRuntimeController {
         guard config.enabled, let cid = config.otherMouseSignalCID(forButton: button) else {
             return nil
         }
-        guard let identity = InputDeviceIdentity.of(event) else {
+        guard let identity = pointerDevices.device(for: event) else {
             AppLog.gesture.error("Other mouse button \(button): device unknown; leaving native click")
             return nil
         }
