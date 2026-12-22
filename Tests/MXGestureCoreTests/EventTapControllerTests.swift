@@ -200,10 +200,44 @@ final class EventTapControllerTests: XCTestCase {
         XCTAssertEqual(deltas, [[7, -3]])
     }
 
-    private func makeMouseMoved(dx: Int64, dy: Int64) -> CGEvent {
+    func testTapListensForMovementWhileAnyButtonIsDown() {
+        for type in [CGEventType.mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged] {
+            XCTAssertNotEqual(EventTapController.eventMask & (1 << type.rawValue), 0, "\(type.rawValue)")
+        }
+    }
+
+    /// Holding a window by its title bar turns movement into leftMouseDragged;
+    /// a swipe must still be recognized so the window can go to the next Space.
+    func testSwipeWhileDraggingAWindowIsRecognized() {
+        let controller = EventTapController()
+        let recognizer = GestureRecognizer(settings: .init(initialIgnoreMs: 0))
+        controller.eventHandlingAllowed = { true }
+        controller.policy = { GestureInputPolicy(mode: .otherMouseHold, isHolding: recognizer.isHolding) }
+        controller.otherMouseSignalCID = { button, _ in button == 4 ? 0xFE04 : nil }
+        controller.onButtonSignal = { recognizer.handle($0) }
+        controller.onDelta = { recognizer.handle(.rawXY(dx: $0, dy: $1)) }
+        var events: [GestureEvent] = []
+        recognizer.onEvent = { events.append($0) }
+
+        func drag() -> Unmanaged<CGEvent>? {
+            controller.handleForTesting(
+                type: .leftMouseDragged, event: makeMouseMoved(dx: -60, dy: 0, type: .leftMouseDragged))
+        }
+
+        XCTAssertNotNil(drag(), "An ordinary drag passes through")
+        XCTAssertNil(controller.handleForTesting(
+            type: .otherMouseDown, event: makeOtherMouseEvent(type: .otherMouseDown, buttonNumber: 4)))
+        XCTAssertNil(drag(), "The window stays put during the swipe")
+        XCTAssertNil(controller.handleForTesting(
+            type: .otherMouseUp, event: makeOtherMouseEvent(type: .otherMouseUp, buttonNumber: 4)))
+        XCTAssertEqual(events, [.left])
+        XCTAssertNotNil(drag(), "The drag resumes after the button is released")
+    }
+
+    private func makeMouseMoved(dx: Int64, dy: Int64, type: CGEventType = .mouseMoved) -> CGEvent {
         let event = CGEvent(
             mouseEventSource: nil,
-            mouseType: .mouseMoved,
+            mouseType: type,
             mouseCursorPosition: .zero,
             mouseButton: .left
         )!
