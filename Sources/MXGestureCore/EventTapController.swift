@@ -26,6 +26,22 @@ public final class EventTapController {
         PermissionManager.isAccessibilityTrusted
     }
 
+    /// Movement arrives as a drag event of whichever button is down, so all of
+    /// them are needed to see a swipe made while dragging a window.
+    static let eventMask: CGEventMask = [
+        CGEventType.mouseMoved,
+        .leftMouseDragged,
+        .rightMouseDragged,
+        .otherMouseDragged,
+        .otherMouseDown,
+        .otherMouseUp,
+        .leftMouseDown,
+        .rightMouseDown,
+        .scrollWheel,
+        .tapDisabledByTimeout,
+        .tapDisabledByUserInput
+    ].reduce(0) { $0 | (1 << CGEventMask($1.rawValue)) }
+
     private var tap: CFMachPort?
     private var source: CFRunLoopSource?
     private let currentTime: () -> TimeInterval
@@ -46,22 +62,11 @@ public final class EventTapController {
     public func start() -> Bool {
         guard tap == nil, eventHandlingAllowed() else { return false }
 
-        let mask =
-            (1 << CGEventType.mouseMoved.rawValue) |
-            (1 << CGEventType.otherMouseDragged.rawValue) |
-            (1 << CGEventType.otherMouseDown.rawValue) |
-            (1 << CGEventType.otherMouseUp.rawValue) |
-            (1 << CGEventType.leftMouseDown.rawValue) |
-            (1 << CGEventType.rightMouseDown.rawValue) |
-            (1 << CGEventType.scrollWheel.rawValue) |
-            (1 << CGEventType.tapDisabledByTimeout.rawValue) |
-            (1 << CGEventType.tapDisabledByUserInput.rawValue)
-
         guard let newTap = CGEvent.tapCreate(
             tap: .cgSessionEventTap,
             place: .headInsertEventTap,
             options: .defaultTap,
-            eventsOfInterest: CGEventMask(mask),
+            eventsOfInterest: Self.eventMask,
             callback: Self.callback,
             userInfo: Unmanaged.passUnretained(self).toOpaque()
         ) else {

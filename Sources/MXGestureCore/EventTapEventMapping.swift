@@ -10,7 +10,12 @@ extension CGEventType {
     }
 
     var isPointerActivity: Bool {
-        isObserveOnly || self == .mouseMoved || self == .otherMouseDragged
+        isObserveOnly || isMovement
+    }
+
+    var isMovement: Bool {
+        self == .mouseMoved || self == .leftMouseDragged ||
+            self == .rightMouseDragged || self == .otherMouseDragged
     }
 
     var isOtherMouseButtonEvent: Bool {
