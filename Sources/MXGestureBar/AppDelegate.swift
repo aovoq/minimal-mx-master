@@ -31,6 +31,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         runtime.stopAndRelease()
     }
 
+    /// Launching the app again while it runs (Finder, Spotlight, a launcher)
+    /// is the way in when the menu bar icon is hidden or hard to find.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        if let window = settingsWindow.window, window.isVisible || window.isMiniaturized {
+            // Already open: bring it forward without reloading unsaved edits.
+            window.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+        } else {
+            openSettings()
+        }
+        return false
+    }
+
     private func wireCallbacks() {
         runtime.onOtherMouseSeen = { [weak self] name in
             self?.settingsWindow.model.otherMouseName = name
