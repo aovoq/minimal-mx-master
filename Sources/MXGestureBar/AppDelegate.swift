@@ -54,6 +54,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settingsWindow.onSave = { [weak self] config in
             self?.applyConfig(config)
         }
+        settingsWindow.model.onAnimatesSpaceSwitchChanged = { [weak self] animates in
+            guard let self else { return }
+            self.config.animatesSpaceSwitch = animates
+            self.config.save()
+            self.applyConfig(self.config)
+        }
         settingsWindow.model.onOpenAccessibility = {
             PermissionManager.requestAccessibilityPrompt()
             PermissionManager.openAccessibilitySettings()

@@ -90,7 +90,7 @@ struct SettingsView: View {
     private var generalPane: some View {
         paneLayout(
             title: "General",
-            subtitle: "Startup, device status and permissions."
+            subtitle: "Startup, desktop switching, device status and permissions."
         ) {
             SettingsCard {
                 SettingsRow(title: "Launch at login", symbol: "power") {
@@ -103,6 +103,18 @@ struct SettingsView: View {
                     .labelsHidden()
                     .accessibilityLabel("Launch at login")
                 }
+                SettingsRowDivider()
+                SettingsRow(title: "Animate desktop switching", symbol: "rectangle.on.rectangle") {
+                    Toggle("", isOn: Binding(
+                        get: { model.animatesSpaceSwitch },
+                        set: { model.setAnimatesSpaceSwitch($0) }
+                    ))
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                    .labelsHidden()
+                    .accessibilityLabel("Animate desktop switching")
+                }
+                .help("Applies when a mouse gesture or button moves one desktop left or right.")
             }
             if let error = model.launchAtLoginError {
                 Text(error)

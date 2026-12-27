@@ -114,10 +114,12 @@ final class SettingsModel: ObservableObject {
     @Published var inputMonitoringAllowed = false
     @Published var launchAtLogin = LaunchAtLogin.isEnabled
     @Published var launchAtLoginError: String?
+    @Published private(set) var animatesSpaceSwitch = true
     @Published var status: String = ""
     @Published var statusIsError = false
 
     var onSave: ((AppConfig) -> Void)?
+    var onAnimatesSpaceSwitchChanged: ((Bool) -> Void)?
     var onOpenAccessibility: (() -> Void)?
     var onOpenInputMonitoring: (() -> Void)?
     var onRestartHID: (() -> Void)?
@@ -172,6 +174,7 @@ final class SettingsModel: ObservableObject {
         }
         invertMainWheel = config.wheels.invertMain
         invertThumbWheel = config.wheels.invertThumb
+        animatesSpaceSwitch = config.animatesSpaceSwitch
         status = ""
         statusIsError = false
     }
@@ -184,6 +187,14 @@ final class SettingsModel: ObservableObject {
             launchAtLoginError = error.localizedDescription
         }
         launchAtLogin = LaunchAtLogin.isEnabled
+    }
+
+    /// Applies at once, like the rest of General, and leaves unsaved edits in
+    /// the other panes alone.
+    func setAnimatesSpaceSwitch(_ animates: Bool) {
+        config.animatesSpaceSwitch = animates
+        animatesSpaceSwitch = animates
+        onAnimatesSpaceSwitchChanged?(animates)
     }
 
     func refreshLaunchAtLogin() {
