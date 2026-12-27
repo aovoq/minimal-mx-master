@@ -2,6 +2,15 @@ import CoreGraphics
 import XCTest
 @testable import MXGestureCore
 
+/// XCTAssertNotNil describes the value by reflection, which retains an
+/// unretained event that may already be gone and crashes. Only compare it.
+private func assertPassesThrough(
+    _ result: Unmanaged<CGEvent>?, _ message: String = "Event was dropped",
+    file: StaticString = #filePath, line: UInt = #line
+) {
+    XCTAssertTrue(result != nil, message, file: file, line: line)
+}
+
 final class EventTapControllerTests: XCTestCase {
     func testRawXYMovementWatchdogReleasesAndLetsMovementThrough() {
         var now = 100.0
@@ -22,12 +31,12 @@ final class EventTapControllerTests: XCTestCase {
 
         now += EventTapController.maxDropDurationSeconds + 0.01
         let timedOutMove = makeMouseMoved(dx: 10, dy: 0)
-        XCTAssertNotNil(controller.handleForTesting(type: .mouseMoved, event: timedOutMove))
+        assertPassesThrough(controller.handleForTesting(type: .mouseMoved, event: timedOutMove))
         XCTAssertEqual(panicReleaseCount, 1)
 
         now += EventTapController.maxDropDurationSeconds + 0.01
         let latchedMove = makeMouseMoved(dx: 10, dy: 0)
-        XCTAssertNotNil(controller.handleForTesting(type: .mouseMoved, event: latchedMove))
+        assertPassesThrough(controller.handleForTesting(type: .mouseMoved, event: latchedMove))
         XCTAssertEqual(panicReleaseCount, 1)
     }
 
@@ -44,11 +53,11 @@ final class EventTapControllerTests: XCTestCase {
         }
 
         let disabledEvent = makeMouseMoved(dx: 0, dy: 0)
-        XCTAssertNotNil(controller.handleForTesting(type: .tapDisabledByTimeout, event: disabledEvent))
+        assertPassesThrough(controller.handleForTesting(type: .tapDisabledByTimeout, event: disabledEvent))
         XCTAssertEqual(panicReleaseCount, 1)
 
         let nextMove = makeMouseMoved(dx: 10, dy: 0)
-        XCTAssertNotNil(controller.handleForTesting(type: .mouseMoved, event: nextMove))
+        assertPassesThrough(controller.handleForTesting(type: .mouseMoved, event: nextMove))
         XCTAssertEqual(panicReleaseCount, 1)
     }
 
@@ -67,8 +76,8 @@ final class EventTapControllerTests: XCTestCase {
         let down = makeOtherMouseEvent(type: .otherMouseDown, buttonNumber: 3)
         let up = makeOtherMouseEvent(type: .otherMouseUp, buttonNumber: 3)
 
-        XCTAssertNotNil(controller.handleForTesting(type: .otherMouseDown, event: down))
-        XCTAssertNotNil(controller.handleForTesting(type: .otherMouseUp, event: up))
+        assertPassesThrough(controller.handleForTesting(type: .otherMouseDown, event: down))
+        assertPassesThrough(controller.handleForTesting(type: .otherMouseUp, event: up))
         XCTAssertEqual(signals, [.buttonDown(cid: HIDGestureSignal.unknownCID), .buttonUp(cid: HIDGestureSignal.unknownCID)])
     }
 
@@ -83,7 +92,7 @@ final class EventTapControllerTests: XCTestCase {
         }
 
         let move = makeMouseMoved(dx: 10, dy: 0)
-        XCTAssertNotNil(controller.handleForTesting(type: .mouseMoved, event: move))
+        assertPassesThrough(controller.handleForTesting(type: .mouseMoved, event: move))
     }
 
     func testRawXYMovementFallbackEmitsDeltaAndStillDropsCursorMovement() {
@@ -118,11 +127,11 @@ final class EventTapControllerTests: XCTestCase {
         }
 
         let move = makeMouseMoved(dx: 10, dy: 0)
-        XCTAssertNotNil(controller.handleForTesting(type: .mouseMoved, event: move))
+        assertPassesThrough(controller.handleForTesting(type: .mouseMoved, event: move))
         XCTAssertEqual(panicReleaseCount, 1)
 
         let nextMove = makeMouseMoved(dx: 10, dy: 0)
-        XCTAssertNotNil(controller.handleForTesting(type: .mouseMoved, event: nextMove))
+        assertPassesThrough(controller.handleForTesting(type: .mouseMoved, event: nextMove))
         XCTAssertEqual(panicReleaseCount, 1)
     }
 
@@ -139,7 +148,7 @@ final class EventTapControllerTests: XCTestCase {
         }
 
         let down = makeOtherMouseEvent(type: .otherMouseDown, buttonNumber: 3)
-        XCTAssertNotNil(controller.handleForTesting(type: .otherMouseDown, event: down))
+        assertPassesThrough(controller.handleForTesting(type: .otherMouseDown, event: down))
         XCTAssertTrue(signals.isEmpty)
     }
 
@@ -164,10 +173,10 @@ final class EventTapControllerTests: XCTestCase {
 
         // An up whose down was not taken passes through untouched.
         takeOver = true
-        XCTAssertNotNil(controller.handleForTesting(
+        assertPassesThrough(controller.handleForTesting(
             type: .otherMouseUp, event: makeOtherMouseEvent(type: .otherMouseUp, buttonNumber: 3)))
         // Unassigned buttons pass through.
-        XCTAssertNotNil(controller.handleForTesting(
+        assertPassesThrough(controller.handleForTesting(
             type: .otherMouseDown, event: makeOtherMouseEvent(type: .otherMouseDown, buttonNumber: 4)))
         XCTAssertEqual(signals.count, 2)
     }
@@ -181,10 +190,10 @@ final class EventTapControllerTests: XCTestCase {
 
         let click = CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown,
                             mouseCursorPosition: .zero, mouseButton: .left)!
-        XCTAssertNotNil(controller.handleForTesting(type: .leftMouseDown, event: click))
+        assertPassesThrough(controller.handleForTesting(type: .leftMouseDown, event: click))
         let scroll = CGEvent(scrollWheelEvent2Source: nil, units: .pixel,
                              wheelCount: 1, wheel1: 3, wheel2: 0, wheel3: 0)!
-        XCTAssertNotNil(controller.handleForTesting(type: .scrollWheel, event: scroll))
+        assertPassesThrough(controller.handleForTesting(type: .scrollWheel, event: scroll))
         XCTAssertNil(controller.handleForTesting(type: .mouseMoved, event: makeMouseMoved(dx: 1, dy: 0)))
         XCTAssertEqual(observed, 3)
     }
@@ -224,14 +233,14 @@ final class EventTapControllerTests: XCTestCase {
                 type: .leftMouseDragged, event: makeMouseMoved(dx: -60, dy: 0, type: .leftMouseDragged))
         }
 
-        XCTAssertNotNil(drag(), "An ordinary drag passes through")
+        assertPassesThrough(drag(), "An ordinary drag passes through")
         XCTAssertNil(controller.handleForTesting(
             type: .otherMouseDown, event: makeOtherMouseEvent(type: .otherMouseDown, buttonNumber: 4)))
         XCTAssertNil(drag(), "The window stays put during the swipe")
         XCTAssertNil(controller.handleForTesting(
             type: .otherMouseUp, event: makeOtherMouseEvent(type: .otherMouseUp, buttonNumber: 4)))
         XCTAssertEqual(events, [.left])
-        XCTAssertNotNil(drag(), "The drag resumes after the button is released")
+        assertPassesThrough(drag(), "The drag resumes after the button is released")
     }
 
     private func makeMouseMoved(dx: Int64, dy: Int64, type: CGEventType = .mouseMoved) -> CGEvent {
