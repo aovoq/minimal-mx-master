@@ -10,6 +10,8 @@ public struct AppConfig: Codable, Equatable {
     public var gestureButtonCIDs: [UInt16]
     public var buttonAssignments: [String: ButtonAssignment]
     public var wheels: WheelSettings
+    /// false skips the slide when a gesture or shortcut moves between Spaces.
+    public var animatesSpaceSwitch: Bool
 
     public init(
         enabled: Bool = true,
@@ -17,7 +19,8 @@ public struct AppConfig: Codable, Equatable {
         gesture: GestureRecognizer.Settings = .init(),
         gestureButtonCIDs: [UInt16] = [],
         buttonAssignments: [String: ButtonAssignment] = [:],
-        wheels: WheelSettings = WheelSettings()
+        wheels: WheelSettings = WheelSettings(),
+        animatesSpaceSwitch: Bool = true
     ) {
         self.enabled = enabled
         self.mappings = mappings
@@ -25,6 +28,7 @@ public struct AppConfig: Codable, Equatable {
         self.gestureButtonCIDs = gestureButtonCIDs
         self.buttonAssignments = buttonAssignments
         self.wheels = wheels
+        self.animatesSpaceSwitch = animatesSpaceSwitch
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -34,6 +38,7 @@ public struct AppConfig: Codable, Equatable {
         case gestureButtonCIDs
         case buttonAssignments
         case wheels
+        case animatesSpaceSwitch
     }
 
     public init(from decoder: Decoder) throws {
@@ -44,6 +49,7 @@ public struct AppConfig: Codable, Equatable {
         gestureButtonCIDs = try container.decodeIfPresent([UInt16].self, forKey: .gestureButtonCIDs) ?? []
         buttonAssignments = try container.decodeIfPresent([String: ButtonAssignment].self, forKey: .buttonAssignments) ?? [:]
         wheels = try container.decodeIfPresent(WheelSettings.self, forKey: .wheels) ?? WheelSettings()
+        animatesSpaceSwitch = try container.decodeIfPresent(Bool.self, forKey: .animatesSpaceSwitch) ?? true
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -54,6 +60,7 @@ public struct AppConfig: Codable, Equatable {
         try container.encode(legacyGestureButtonCIDs, forKey: .gestureButtonCIDs)
         try container.encode(resolvedAssignments, forKey: .buttonAssignments)
         try container.encode(wheels, forKey: .wheels)
+        try container.encode(animatesSpaceSwitch, forKey: .animatesSpaceSwitch)
     }
 
     public func shortcut(for event: GestureEvent, buttonID: String? = nil) -> Shortcut? {

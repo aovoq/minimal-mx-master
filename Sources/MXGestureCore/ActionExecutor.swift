@@ -5,6 +5,7 @@ public final class ActionExecutor {
     private let queue = DispatchQueue(label: "dev.aovoq.MXGestureBar.ActionExecutor")
     private var enabled: Bool
     private var config: AppConfig
+    private let spaceSwitcher = SpaceSwitcher()
     private let eventSource =
         CGEventSource(stateID: .hidSystemState) ??
         CGEventSource(stateID: .combinedSessionState)
@@ -68,6 +69,11 @@ public final class ActionExecutor {
     }
 
     private func post(_ shortcut: Shortcut) {
+        if !config.animatesSpaceSwitch,
+           let direction = SpaceDirection(shortcut: shortcut, hotKeys: SpaceDirection.systemHotKeys()) {
+            if spaceSwitcher.move(direction) { return }
+            AppLog.gesture.info("Instant Space switch not possible now; using the keyboard shortcut")
+        }
         for action in ShortcutPostPlan(shortcut: shortcut).actions {
             switch action {
             case let .key(code, down, flags):
